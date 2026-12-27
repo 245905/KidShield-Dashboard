@@ -8,13 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -39,7 +35,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.remember
-import com.dominik.control.kidshield.dashboard.ui.composable.components.UserTypeSelector
 import com.dominik.control.kidshield.dashboard.ui.controller.LoginEvent
 import com.dominik.control.kidshield.dashboard.ui.controller.LoginViewModel
 
@@ -69,12 +64,7 @@ fun LoginScreen(
         },
         topBar = {
             TopAppBar(
-                title = { Text("Kid Shield", color = MaterialTheme.colorScheme.onBackground) },
-                actions = {
-                    IconButton(onClick = {  }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Ustawienia", tint = MaterialTheme.colorScheme.onBackground)
-                    }
-                }
+                title = { Text("Kid Shield", color = MaterialTheme.colorScheme.onBackground) }
             )
         }
     ) { paddingValues->
@@ -107,20 +97,12 @@ fun LoginScreen(
             )
 
             if (state.registerScreen) {
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    text = "Account Type",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontSize = 20.sp
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                UserTypeSelector(
-                    selected = state.userType,
-                    onSelected = viewModel::updateUserType,
-                    modifier = Modifier.fillMaxWidth()
+                OutlinedTextField(
+                    value = state.password2,
+                    onValueChange = { viewModel.updatePassword2(it) },
+                    label = { Text("Retype Password", color = MaterialTheme.colorScheme.onBackground) },
+                    modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = PasswordVisualTransformation()
                 )
             }
 
