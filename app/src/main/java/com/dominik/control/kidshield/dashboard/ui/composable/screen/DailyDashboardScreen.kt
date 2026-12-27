@@ -54,7 +54,7 @@ fun DailyDashboardScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     LaunchedEffect(true) {
-        viewModel.pullOnLaunch()
+//        viewModel.pullOnLaunch()
     }
 
     Scaffold(

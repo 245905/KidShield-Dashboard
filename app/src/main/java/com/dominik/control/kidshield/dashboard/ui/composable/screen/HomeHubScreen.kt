@@ -55,7 +55,7 @@ fun HomeHubScreen(
     val numberFmt = remember { NumberFormat.getNumberInstance() }
 
     LaunchedEffect(Unit) {
-        viewModel.pullOnLaunch()
+//        viewModel.pullOnLaunch()
     }
 
     val recentInstallCount = remember(state.recentAlerts) {

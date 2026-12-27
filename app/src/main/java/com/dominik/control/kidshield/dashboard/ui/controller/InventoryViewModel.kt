@@ -38,6 +38,10 @@ class InventoryViewModel@Inject constructor(
     private val _uiState = MutableStateFlow(InventoryUiState())
     val uiState: StateFlow<InventoryUiState> = _uiState.asStateFlow()
 
+    init {
+        pullOnLaunch()
+    }
+
     private suspend fun downloadFreshInfo(){
         appInfoRepository.updateLocalAppInfos()
         appInfoDiffRepository.updateLocalAppInfoDiffs()

@@ -33,7 +33,7 @@ fun AppInventoryScreen(
     val tabs = listOf("Installed Apps", "Audit Log")
 
     LaunchedEffect(true) {
-        viewModel.pullOnLaunch()
+//        viewModel.pullOnLaunch()
     }
 
     Scaffold(

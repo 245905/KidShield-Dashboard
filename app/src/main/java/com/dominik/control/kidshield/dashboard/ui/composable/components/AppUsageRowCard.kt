@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.dominik.control.kidshield.dashboard.ui.composable.navigation.AppUsageUiModel
 import com.dominik.control.kidshield.dashboard.ui.controller.AppItemUiState
 import com.dominik.control.kidshield.dashboard.utils.formatDurationMs
 

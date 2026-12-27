@@ -54,7 +54,7 @@ fun MotionActivityScreen(
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
     LaunchedEffect(Unit) {
-        viewModel.pullOnLaunch()
+//        viewModel.pullOnLaunch()
     }
 
     Scaffold(

@@ -53,6 +53,10 @@ class DailyDashboardViewModel@Inject constructor(
     private val _uiState = MutableStateFlow(DailyDashboardUiState())
     val uiState: StateFlow<DailyDashboardUiState> = _uiState.asStateFlow()
 
+    init {
+        pullOnLaunch()
+    }
+
     fun pullOnLaunch(){
         viewModelScope.launch {
             val date = Date(uiState.value.selectedDateEpochMillis)

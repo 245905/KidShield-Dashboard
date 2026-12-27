@@ -43,6 +43,10 @@ class MotionActivityViewModel@Inject constructor(
     private val _uiState = MutableStateFlow(MotionActivityUiState())
     val uiState: StateFlow<MotionActivityUiState> = _uiState.asStateFlow()
 
+    init {
+        pullOnLaunch()
+    }
+
     private suspend fun downloadFreshInfo(){
         stepCountRepository.updateLocalStepCounts()
         sigMotionRepository.updateLocalSigMotions()

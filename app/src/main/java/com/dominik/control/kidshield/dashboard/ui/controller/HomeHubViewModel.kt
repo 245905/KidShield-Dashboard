@@ -111,40 +111,12 @@ class HomeHubViewModel@Inject constructor(
     @ApplicationContext private val context: Context
 ) : ViewModel(){
 
-    private val _uiState = MutableStateFlow(
-        HomeHubUiState(
-            deviceStatus = DeviceStatusUiModel(
-
-            ),
-            locationSummary = LocationSummaryUiModel(
-                currentAddress = "Near Central Park, Main St 12",
-
-            ),
-            usageSummary = UsageSummaryUiState(),
-            motionSummary = MotionSummaryUiModel(
-                currentActivity = "Walking",
-                stepCountToday = 6420L
-            ),
-            recentAlerts = listOf(
-                SafetyAlertItem(
-                    id = "1",
-                    title = "Arrived at Safe Zone",
-                    description = "Alex entered School Zone",
-                    timestampMs = System.currentTimeMillis() - 3600000L * 2,
-                    alertType = AlertType.APP_INSTALL
-                ),
-                SafetyAlertItem(
-                    id = "2",
-                    title = "New App Installed",
-                    description = "Spotify was installed from Play Store",
-                    timestampMs = System.currentTimeMillis() - 3600000L * 5,
-                    alertType = AlertType.APP_INSTALL
-                )
-            )
-        )
-    )
-
+    private val _uiState = MutableStateFlow(HomeHubUiState())
     val uiState: StateFlow<HomeHubUiState> = _uiState.asStateFlow()
+
+    init {
+        pullOnLaunch()
+    }
 
     fun pullOnLaunch(){
         viewModelScope.launch {
