@@ -22,6 +22,8 @@ interface AppInfoRepository {
     suspend fun updateUploadedAppInfos(data: List<AppInfoEntity>): Int
     suspend fun updateUploadingAppInfos(data: List<AppInfoEntity>): Int
     suspend fun updatePendingAppInfos(data: List<AppInfoEntity>): Int
+
+    suspend fun updateLocalAppInfos(): Boolean
 }
 
 class AppInfoRepositoryImpl @Inject constructor(
@@ -81,5 +83,13 @@ class AppInfoRepositoryImpl @Inject constructor(
     override suspend fun updatePendingAppInfos(data: List<AppInfoEntity>): Int {
         val pending = data.map { it.copy(status = UploadStatusType.PENDING) }
         return dao.updateAppInfos(pending)
+    }
+
+    override suspend fun updateLocalAppInfos(): Boolean {
+        val data = downloadData()
+        if (data.isFailure) return false
+        deleteAllAppInfos()
+        data.getOrNull()?.let { insertAppInfos(it) }
+        return true
     }
 }

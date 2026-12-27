@@ -24,6 +24,8 @@ interface RouteRepository {
     suspend fun updateUploadedPoints(data: List<PointEntity>): Int
     suspend fun updateUploadingPoints(data: List<PointEntity>): Int
     suspend fun updatePendingPoints(data: List<PointEntity>): Int
+
+    suspend fun updateLocalPoints(): Boolean
 }
 
 class RouteRepositoryImpl @Inject constructor(
@@ -93,4 +95,11 @@ class RouteRepositoryImpl @Inject constructor(
         return dao.updatePoints(pending)
     }
 
+    override suspend fun updateLocalPoints(): Boolean {
+        val data = downloadData()
+        if (data.isFailure) return false
+        deleteAllPoints()
+        data.getOrNull()?.let { insertPoints(it) }
+        return true
+    }
 }

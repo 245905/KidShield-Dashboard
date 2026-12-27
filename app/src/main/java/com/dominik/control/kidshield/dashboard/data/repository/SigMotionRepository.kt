@@ -24,6 +24,7 @@ interface SigMotionRepository {
     suspend fun updateUploadedSigMotions(data: List<SigMotionEntity>): Int
     suspend fun updateUploadingSigMotions(data: List<SigMotionEntity>): Int
     suspend fun updatePendingSigMotions(data: List<SigMotionEntity>): Int
+    suspend fun updateLocalSigMotions(): Boolean
 }
 
 class SigMotionRepositoryImpl @Inject constructor(
@@ -91,5 +92,13 @@ class SigMotionRepositoryImpl @Inject constructor(
     override suspend fun updatePendingSigMotions(data: List<SigMotionEntity>): Int {
         val pending = data.map { it.copy(status = UploadStatusType.PENDING) }
         return dao.updateSigMotions(pending)
+    }
+
+    override suspend fun updateLocalSigMotions(): Boolean {
+        val data = downloadData()
+        if (data.isFailure) return false
+        deleteAllSigMotions()
+        data.getOrNull()?.let { insertSigMotions(it) }
+        return true
     }
 }

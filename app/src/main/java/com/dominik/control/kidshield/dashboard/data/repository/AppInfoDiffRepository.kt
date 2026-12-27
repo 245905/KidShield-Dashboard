@@ -16,11 +16,13 @@ interface AppInfoDiffRepository {
     suspend fun deleteAppInfoDiffs(data: List<AppInfoDiffEntity>): Int
     suspend fun deleteAllAppInfoDiffs()
     suspend fun getAppInfoDiffByReferenceNumber(referenceNumber: Long): AppInfoDiffEntity
+
+    suspend fun updateLocalAppInfoDiffs(): Boolean
 }
 
 class AppInfoDiffRepositoryImpl @Inject constructor(
     private val remote: AppInfoDiffRemoteDataSource,
-    private val dao: AppInfoDiffDao,              // Room
+    private val dao: AppInfoDiffDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AppInfoDiffRepository {
 
@@ -49,5 +51,13 @@ class AppInfoDiffRepositoryImpl @Inject constructor(
 
     override suspend fun getAppInfoDiffByReferenceNumber(referenceNumber: Long): AppInfoDiffEntity {
         return dao.getAppInfoDiffByReferenceNumber(referenceNumber)
+    }
+
+    override suspend fun updateLocalAppInfoDiffs(): Boolean {
+        val data = downloadData()
+        if (data.isFailure) return false
+        deleteAllAppInfoDiffs()
+        data.getOrNull()?.let { insertAppInfoDiffs(it) }
+        return true
     }
 }
