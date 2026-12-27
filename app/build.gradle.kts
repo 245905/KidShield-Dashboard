@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.devtools.ksp)
     alias(libs.plugins.dagger.hilt)
+    alias(libs.plugins.serialization)
 }
 
 android {
@@ -68,6 +69,8 @@ dependencies {
     implementation(libs.security.crypto)
 //    ksp(libs.security.crypto)
     implementation(libs.hilt.navigation.compose)
+    implementation(libs.maps.compose)
+    implementation(libs.play.services.maps)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
