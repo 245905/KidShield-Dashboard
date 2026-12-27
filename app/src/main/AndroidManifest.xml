@@ -51,7 +51,7 @@
 
         <meta-data
                 android:name="com.google.android.geo.API_KEY"
-                android:value="AIzaSyCeA_o3b-QlQLANiFYbFO11Rc-YaZGXdmw" />
+                android:value="${API_KEY}" />
 
     </application>
 
