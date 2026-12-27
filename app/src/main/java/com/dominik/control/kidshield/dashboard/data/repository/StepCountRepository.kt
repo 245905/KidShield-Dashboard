@@ -24,6 +24,8 @@ interface StepCountRepository {
     suspend fun updateUploadedStepCounts(data: List<StepCountEntity>): Int
     suspend fun updateUploadingStepCounts(data: List<StepCountEntity>): Int
     suspend fun updatePendingStepCounts(data: List<StepCountEntity>): Int
+    suspend fun getTotalStepsInInterval(startTime: Long, endTime: Long): Long
+    suspend fun updateLocalStepCounts(): Boolean
 }
 
 class StepCountRepositoryImpl @Inject constructor(
@@ -91,5 +93,17 @@ class StepCountRepositoryImpl @Inject constructor(
     override suspend fun updatePendingStepCounts(data: List<StepCountEntity>): Int {
         val pending = data.map { it.copy(status = UploadStatusType.PENDING) }
         return dao.updateStepCounts(pending)
+    }
+
+    override suspend fun getTotalStepsInInterval(startTime: Long, endTime: Long): Long {
+        return dao.getTotalStepsInInterval(startTime, endTime) ?: 0L
+    }
+
+    override suspend fun updateLocalStepCounts(): Boolean {
+        val data = downloadData()
+        if (data.isFailure) return false
+        deleteAllStepCounts()
+        data.getOrNull()?.let { insertStepCounts(it) }
+        return true
     }
 }

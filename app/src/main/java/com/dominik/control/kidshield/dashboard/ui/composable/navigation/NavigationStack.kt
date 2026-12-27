@@ -3,74 +3,94 @@ package com.dominik.control.kidshield.dashboard.ui.composable.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.toRoute
 import com.dominik.control.kidshield.dashboard.data.repository.AuthManager
 import com.dominik.control.kidshield.dashboard.data.repository.AuthState
-import com.dominik.control.kidshield.dashboard.ui.composable.screen.DataScreen
-import com.dominik.control.kidshield.dashboard.ui.composable.screen.SettingsScreen
-import com.dominik.control.kidshield.dashboard.ui.composable.screen.LoginScreen
-import com.dominik.control.kidshield.dashboard.ui.composable.screen.PairingScreen
-import com.dominik.control.kidshield.dashboard.ui.composable.screen.PermissionScreen
-import com.dominik.control.kidshield.dashboard.ui.controller.DataViewModel
-import com.dominik.control.kidshield.dashboard.ui.controller.LoginViewModel
-import com.dominik.control.kidshield.dashboard.ui.controller.PairingViewModel
-import com.dominik.control.kidshield.dashboard.ui.controller.PermissionManager
-import com.dominik.control.kidshield.dashboard.ui.controller.PermissionViewModel
-import com.dominik.control.kidshield.dashboard.ui.controller.SettingsViewModel
+import kotlinx.serialization.Serializable
+import androidx.navigation.NavDestination.Companion.hasRoute
+
+import com.dominik.control.kidshield.dashboard.ui.composable.screen.*
+import com.dominik.control.kidshield.dashboard.ui.controller.*
+
+@Serializable
+sealed interface Screen {
+    @Serializable data object Splash : Screen
+    @Serializable data object Login : Screen
+    @Serializable data object Pairing : Screen
+    @Serializable data object Settings : Screen
+
+    @Serializable data object HomeHub : Screen
+    @Serializable data class DailyDashboard(val initialEpochMillis: Long = System.currentTimeMillis()) : Screen
+    @Serializable data class AppDetail(val packageName: String, val dateEpochMillis: Long) : Screen
+    @Serializable data object AppInventory : Screen
+    @Serializable data object LocationDetails : Screen
+    @Serializable data object MotionActivity : Screen
+}
 
 @Composable
-fun NavigationStack(
-    authManager: AuthManager,
-    permissionManager: PermissionManager
-)
-{
+fun KidShieldNavigation(
+    authManager: AuthManager
+) {
     val navController = rememberNavController()
     val authState by authManager.state.collectAsState()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+
+    authManager.pair()
 
     LaunchedEffect(authState) {
-        if (authState is AuthState.Unauthenticated) {
-            navController.navigate(Screen.Login.route) {
-                popUpTo(0) { inclusive = true }
+        val destination = navBackStackEntry?.destination
+        val isLoginOrSplash = destination?.hasRoute<Screen.Login>() == true ||
+                destination?.hasRoute<Screen.Splash>() == true
+
+        if (authState is AuthState.Unauthenticated &&
+            destination != null &&
+            !isLoginOrSplash
+        ) {
+            navController.navigate(Screen.Login) {
+                popUpTo(navController.graph.id) { inclusive = true }
                 launchSingleTop = true
             }
         }
     }
 
-    // start auth check once
     LaunchedEffect(Unit) {
         authManager.start()
     }
 
     NavHost(
         navController = navController,
-        startDestination = Screen.Splash.route
+        startDestination = Screen.Splash
     ) {
-
-        composable(route = Screen.Splash.route) {
-
+        composable<Screen.Splash> {
             LaunchedEffect(authState) {
-
                 when (authState) {
                     is AuthState.Loading -> {
                         // stay
                     }
                     is AuthState.Authenticated -> {
-                        navController.navigate(Screen.Permissions.route) {
-                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        if(authManager.isPaired()){
+                            navController.navigate(Screen.HomeHub) {
+                                popUpTo<Screen.Splash> { inclusive = true }
+                            }
+                        }
+                        else{
+                            navController.navigate(Screen.Pairing) {
+                                popUpTo<Screen.Splash> { inclusive = true }
+                            }
                         }
                     }
                     is AuthState.Unauthenticated -> {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        navController.navigate(Screen.Login) {
+                            popUpTo<Screen.Splash> { inclusive = true }
                         }
                     }
                 }
@@ -78,72 +98,60 @@ fun NavigationStack(
             SplashScreen()
         }
 
-        composable(
-            route = Screen.Login.route
-        ) { backStackEntry ->
+        composable<Screen.Login> { backStackEntry ->
             val viewModel: LoginViewModel = hiltViewModel(backStackEntry)
 
             LoginScreen(
                 viewModel = viewModel,
                 onNavigateToHome = {
-                    navController.navigate(Screen.Pairing.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                        launchSingleTop = true
+                    if(authManager.isPaired()){
+                        navController.navigate(Screen.HomeHub) {
+                            popUpTo<Screen.Login> { inclusive = true }
+                            launchSingleTop = true
+                        }
                     }
-                })
+                    else{
+                        navController.navigate(Screen.Pairing) {
+                            popUpTo<Screen.Login> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+            )
         }
 
-        composable(
-            route = Screen.Pairing.route
-        ) {backStackEntry ->
+        composable<Screen.Pairing> { backStackEntry ->
             val viewModel: PairingViewModel = hiltViewModel(backStackEntry)
 
             PairingScreen(
                 viewModel = viewModel,
                 onNavigateToHome = {
-                    navController.navigate(Screen.Permissions.route){
-                        popUpTo(Screen.Permissions.route) { inclusive = true }
+                    navController.navigate(Screen.HomeHub) {
+                        popUpTo<Screen.HomeHub> { inclusive = true }
                     }
                 },
                 onSettingsClick = {
-                    navController.navigate(Screen.Settings.route) {
+                    navController.navigate(Screen.Settings) {
                         launchSingleTop = true
                     }
                 }
             )
         }
 
-        composable(
-            route = Screen.Permissions.route
-        ) {backStackEntry ->
-            val viewModel = hiltViewModel<PermissionViewModel, PermissionViewModel.Factory>(
-                creationCallback = { factory -> factory.create(permissionManager = permissionManager) }
-            )
-
-            PermissionScreen(
-                viewModel = viewModel,
-                onSettingsClick = {
-                    navController.navigate(Screen.Settings.route) {
-                        launchSingleTop = true
-                    }
-                }
-            )
-        }
-
-        composable(Screen.Settings.route) { backStackEntry ->
+        composable<Screen.Settings> { backStackEntry ->
             val viewModel: SettingsViewModel = hiltViewModel(backStackEntry)
 
             SettingsScreen(
                 viewModel = viewModel,
                 onNavigateToPairing = {
-                    navController.navigate(Screen.Pairing.route) {
-                        popUpTo(Screen.Settings.route) { inclusive = true }
+                    navController.navigate(Screen.Pairing) {
+                        popUpTo<Screen.Settings> { inclusive = true }
                         launchSingleTop = true
                     }
                 },
                 onNavigateToLogin = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Settings.route) { inclusive = true }
+                    navController.navigate(Screen.Login) {
+                        popUpTo<Screen.Settings> { inclusive = true }
                         launchSingleTop = true
                     }
                 },
@@ -151,32 +159,88 @@ fun NavigationStack(
             )
         }
 
-        composable(
-            route = Screen.AppInfo.route
-        ) {backStackEntry ->
-            val viewModel: DataViewModel = hiltViewModel(backStackEntry)
-            DataScreen(
-                viewModel = viewModel,
-                onNavigateToHome = { navController.navigate(Screen.Login.route) }
+        composable<Screen.HomeHub> { backStackEntry ->
+            val homeHubViewModel: HomeHubViewModel = hiltViewModel(backStackEntry)
+
+            HomeHubScreen(
+                viewModel = homeHubViewModel,
+                onNavigateToUsage = { navController.navigate(Screen.DailyDashboard()) },
+                onNavigateToLocation = { navController.navigate(Screen.LocationDetails) },
+                onNavigateToMotion = { navController.navigate(Screen.MotionActivity) },
+                onNavigateToInventory = { navController.navigate(Screen.AppInventory) },
+                onNavigateToSettings = { navController.navigate(Screen.Settings) }
             )
         }
 
-    }
-}
+        composable<Screen.DailyDashboard> {backStackEntry ->
+            val dailyDashboardViewModel: DailyDashboardViewModel = hiltViewModel(backStackEntry)
 
-sealed class Screen(val route: String) {
-    data object Splash : Screen("splash")
-    data object Login : Screen("login")
-    data object Home : Screen("home")
-    data object AppInfo : Screen("appinfo")
-    data object Permissions : Screen("permissions")
-    data object Pairing : Screen("pairing")
-    data object Settings : Screen("settings")
+            DailyDashboardScreen(
+                viewModel = dailyDashboardViewModel,
+                onAppClick = { pkg, date ->
+                    navController.navigate(
+                        Screen.AppDetail(
+                            packageName = pkg,
+                            dateEpochMillis = date.time,
+                        )
+                    )
+                },
+                onNavigateToInventory = {
+                    navController.navigate(Screen.AppInventory)
+                },
+                onNavigateToSettings = { navController.navigate(Screen.Settings) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable<Screen.AppDetail> { backStackEntry ->
+            val route: Screen.AppDetail = backStackEntry.toRoute()
+            val appDetailViewModel: AppDetailViewModel = hiltViewModel(backStackEntry)
+
+            AppDetailScreen(
+                viewModel = appDetailViewModel,
+                packageName = route.packageName,
+                timestamp = route.dateEpochMillis,
+                onNavigateToSettings = { navController.navigate(Screen.Settings) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+
+        composable<Screen.AppInventory> { backStackEntry ->
+            val inventoryViewModel: InventoryViewModel = hiltViewModel(backStackEntry)
+
+            AppInventoryScreen(
+                viewModel = inventoryViewModel,
+                onBackClick = { navController.popBackStack() },
+                onNavigateToSettings = { navController.navigate(Screen.Settings) }
+            )
+        }
+
+        composable<Screen.LocationDetails> { backStackEntry ->
+            val locationMapViewModel: LocationMapViewModel = hiltViewModel(backStackEntry)
+
+            LocationMapScreen(
+                locationMapViewModel,
+                onBackClick = { navController.popBackStack() },
+                onNavigateToSettings = { navController.navigate(Screen.Settings) }
+            )
+        }
+
+        composable<Screen.MotionActivity> { backStackEntry ->
+            val motionActivityViewModel: MotionActivityViewModel = hiltViewModel(backStackEntry)
+
+            MotionActivityScreen(
+                viewModel = motionActivityViewModel,
+                onNavigateToSettings = { navController.navigate(Screen.Settings) },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+    }
 }
 
 @Composable
 fun SplashScreen() {
-
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
     }
