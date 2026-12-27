@@ -9,7 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.dominik.control.kidshield.dashboard.data.repository.AuthManager
-import com.dominik.control.kidshield.dashboard.ui.composable.navigation.NavigationStack
+import com.dominik.control.kidshield.dashboard.ui.composable.navigation.KidShieldNavigation
 import com.dominik.control.kidshield.dashboard.ui.controller.PermissionManager
 import com.dominik.control.kidshield.dashboard.ui.theme.KidShieldDashboardTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KidShieldDashboardTheme {
-                NavigationStack(authManager, permissionManager)
+                KidShieldNavigation(authManager)
             }
         }
 
