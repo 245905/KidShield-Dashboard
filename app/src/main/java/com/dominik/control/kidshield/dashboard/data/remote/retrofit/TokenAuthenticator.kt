@@ -12,15 +12,13 @@ import okhttp3.Route
 
 class TokenAuthenticator @Inject constructor(
     private val tokenRepository: TokenRepository,
-    private val apiServiceForAuth: AuthApi // ma endpoint refresh
+    private val apiServiceForAuth: AuthApi
 ) : Authenticator {
 
     override fun authenticate(route: Route?, response: Response): Request? {
         println("refreshing")
-        // synchronized refresh - prosty przykład
         synchronized(this) {
             val current = tokenRepository.getAccessToken()
-            // jeśli żądanie już używało nowego tokenu -> nie próbujemy ponownie
             if (response.request.header("Authorization") != null &&
                 response.request.header("Authorization") == "Bearer $current") {
                 // refresh
